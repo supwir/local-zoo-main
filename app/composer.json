@@ -1,0 +1,17 @@
+{
+    "name": "devops-course/app",
+    "description": "Учебное приложение: nginx + php-fpm + PostgreSQL",
+    "type": "project",
+    "require": {
+        "php": ">=8.5",
+        "ext-pdo_pgsql": "*",
+        "illuminate/database": "^13.34",
+        "robmorgan/phinx": "^0.16.12",
+        "monolog/monolog": "^3.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
