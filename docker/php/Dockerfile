@@ -13,10 +13,12 @@ ARG GID=1000
 # Кэш apt чистим в этом же RUN, чтобы он не оседал отдельным слоем образа
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq-dev \
+        libsqlite3-dev \
+        libsodium-dev \
         libicu-dev \
         libzip-dev \
         libfcgi-bin \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pdo_sqlite sodium \
     && docker-php-ext-install -j"$(nproc)" intl \
     && docker-php-ext-install -j"$(nproc)" zip \
     && rm -rf /var/lib/apt/lists/*
