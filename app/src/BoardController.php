@@ -6,14 +6,17 @@ namespace App;
 
 final class BoardController extends ApiController
 {
+    private readonly WebhookNotifier $webhooks;
 
     public function __construct(
         AuthService $auth,
         private readonly BoardRepository $boards,
         private readonly BoardColumnRepository $columns,
         private readonly CardRepository $cards,
+        ?WebhookNotifier $webhooks = null,
     ) {
         parent::__construct($auth);
+        $this->webhooks = $webhooks ?? new WebhookNotifier();
     }
 
     public function __invoke(Request $request): Response
@@ -66,6 +69,7 @@ final class BoardController extends ApiController
         }
 
         $board = $this->boards->create($ownerId, (string) $name, $description);
+        $this->webhooks->emit('board.created', $board->toArray());
         return $this->data(['board' => $board->toArray()], 201, ['Location' => '/api/boards/' . $board->id]);
     }
 
@@ -118,6 +122,7 @@ final class BoardController extends ApiController
             return $this->notFound('Доска');
         }
 
+        $this->webhooks->emit('board.updated', $board->toArray());
         return $this->data(['board' => $board->toArray()]);
     }
 
@@ -127,6 +132,7 @@ final class BoardController extends ApiController
             return $this->notFound('Доска');
         }
 
+        $this->webhooks->emit('board.deleted', ['id' => $boardId]);
         return $this->noContent();
     }
 }

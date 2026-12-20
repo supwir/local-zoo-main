@@ -8,7 +8,8 @@
         "illuminate/database": "^13.34",
         "robmorgan/phinx": "^0.16.12",
         "monolog/monolog": "^3.12",
-        "ext-sodium": "*"
+        "ext-sodium": "*",
+        "ext-curl": "*"
     },
     "autoload": {
         "psr-4": {

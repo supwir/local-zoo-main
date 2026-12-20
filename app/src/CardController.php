@@ -6,13 +6,16 @@ namespace App;
 
 final class CardController extends ApiController
 {
+    private readonly WebhookNotifier $webhooks;
 
     public function __construct(
         AuthService $auth,
         private readonly BoardColumnRepository $columns,
         private readonly CardRepository $cards,
+        ?WebhookNotifier $webhooks = null,
     ) {
         parent::__construct($auth);
+        $this->webhooks = $webhooks ?? new WebhookNotifier();
     }
 
     public function __invoke(Request $request): Response
@@ -77,6 +80,7 @@ final class CardController extends ApiController
         if ($card === null) {
             return $this->notFound('Колонка');
         }
+        $this->webhooks->emit('card.created', $card->toArray());
         return $this->data(['card' => $card->toArray()], 201, ['Location' => '/api/cards/' . $card->id]);
     }
 
@@ -129,6 +133,7 @@ final class CardController extends ApiController
             return $this->notFound('Карточка');
         }
 
+        $this->webhooks->emit('card.updated', $card->toArray());
         return $this->data(['card' => $card->toArray()]);
     }
 
@@ -138,6 +143,7 @@ final class CardController extends ApiController
             return $this->notFound('Карточка');
         }
 
+        $this->webhooks->emit('card.deleted', ['id' => $cardId]);
         return $this->noContent();
     }
 }
