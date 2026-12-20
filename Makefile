@@ -95,3 +95,11 @@ cron:
 	docker compose exec -T -u www-data php php bin/cron.php
 cron-logs:
 	docker compose --profile scheduler logs -f scheduler
+
+.PHONY: frontend-install frontend-dev frontend-check
+frontend-install:
+	cd frontend && npm ci
+frontend-dev:
+	cd frontend && npm run dev
+frontend-check:
+	cd frontend && npm run check

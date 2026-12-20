@@ -5,3 +5,7 @@ app/vendor/
 app/logs/
 app/config/*.enc
 app/config/*.tmp.*
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
