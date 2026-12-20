@@ -103,3 +103,11 @@ frontend-dev:
 	cd frontend && npm run dev
 frontend-check:
 	cd frontend && npm run check
+
+.PHONY: test test-db lint-php
+test:
+	docker compose exec -T -u www-data php composer test
+test-db:
+	docker compose exec -T -u www-data php composer test-db
+lint-php:
+	docker compose exec -T -u www-data php sh -c 'find src public db bin tests -name "*.php" -print0 | xargs -0 -n1 php -l'
