@@ -33,7 +33,7 @@ final class Log
         // Context cannot override correlation fields supplied by the HTTP request.
         $context = [
             'request_id' => self::requestId(),
-            'route' => (string) ($_SERVER['SCRIPT_NAME'] ?? ''),
+            'route' => (string) ($_SERVER['APP_ROUTE'] ?? ''),
         ] + $context;
 
         self::logger()->log($level, $message, $context);
