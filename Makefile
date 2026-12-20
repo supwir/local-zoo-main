@@ -37,6 +37,11 @@ init:
 		rm -f .env.bak; \
 		echo ".env создан (UID=$$CURRENT_UID, GID=$$CURRENT_GID)"; \
 	fi
+	@umask 077; chmod 600 .env; if ! grep -Eq '^APP_CONFIG_KEY=.+$$' .env; then \
+		grep -v '^APP_CONFIG_KEY=' .env > .env.tmp; \
+		printf 'APP_CONFIG_KEY=%s\n' "$$(openssl rand -base64 32)" >> .env.tmp; \
+		mv .env.tmp .env; \
+	fi
 
 build:
 	docker compose build
@@ -77,3 +82,8 @@ migration-status:
 # Откат последней миграции может удалить добавленные поля/данные.
 rollback:
 	docker compose exec -T -u www-data php php vendor/bin/phinx rollback -c phinx.php
+
+
+.PHONY: config-encrypt
+config-encrypt:
+	docker compose exec -T -u www-data php php bin/config.php encrypt-db

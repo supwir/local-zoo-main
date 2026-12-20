@@ -3,3 +3,5 @@ app/vendor/
 .DS_Store
 **/.DS_Store
 app/logs/
+app/config/*.enc
+app/config/*.tmp.*

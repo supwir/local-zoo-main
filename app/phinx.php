@@ -1,20 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
+require_once __DIR__ . '/vendor/autoload.php';
+$db = \App\Database::settings();
+
 return [
-    'paths' => [
-        'migrations' => __DIR__ . '/db/migrations',
-        'seeds'      => __DIR__ . '/db/seeds',
-    ],
+    'paths' => ['migrations' => __DIR__ . '/db/migrations', 'seeds' => __DIR__ . '/db/seeds'],
     'environments' => [
         'default_migration_table' => 'phinxlog',
-        'default_environment'     => 'development',
+        'default_environment' => 'development',
         'development' => [
-            'adapter' => 'pgsql',
-            'host'    => getenv('DB_HOST') ?: 'postgres',
-            'name'    => getenv('DB_NAME') ?: 'app',
-            'user'    => getenv('DB_USER') ?: 'app',
-            'pass'    => getenv('DB_PASSWORD') ?: '',
-            'port'    => getenv('DB_PORT') ?: '5432',
+            'adapter' => 'pgsql', 'host' => $db['host'], 'name' => $db['name'],
+            'user' => $db['user'], 'pass' => $db['password'], 'port' => $db['port'],
             'charset' => 'utf8',
         ],
     ],

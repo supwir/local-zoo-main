@@ -40,6 +40,9 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_CONFIG_KEY: ${APP_CONFIG_KEY:-}
+      APP_CONFIG_REQUIRED: ${APP_CONFIG_REQUIRED:-1}
+      APP_KEY: ${APP_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
