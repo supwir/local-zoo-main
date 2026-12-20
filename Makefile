@@ -66,3 +66,14 @@ sh:
 
 psql:
 	docker compose exec postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
+
+.PHONY: migrate migration-status rollback
+migrate:
+	docker compose exec -T -u www-data php php vendor/bin/phinx migrate -c phinx.php
+
+migration-status:
+	docker compose exec -T -u www-data php php vendor/bin/phinx status -c phinx.php
+
+# Откат последней миграции может удалить добавленные поля/данные.
+rollback:
+	docker compose exec -T -u www-data php php vendor/bin/phinx rollback -c phinx.php
