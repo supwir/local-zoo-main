@@ -9,7 +9,8 @@ final class BoardColumn extends Model
     protected $table = 'board_columns';
     protected $primaryKey = 'column_id';
 
-    public $timestamps = false;
+    const CREATED_AT = "created_datetime";
+    const UPDATED_AT = "updated_datetime";
     protected $guarded = [];
 
     public function board()
