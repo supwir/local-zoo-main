@@ -18,13 +18,10 @@ $logger = Logger::get();
 // 3. Логируем входящий HTTP-запрос
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $requestUri    = $_SERVER['REQUEST_URI']    ?? '/';
-$requestBody   = file_get_contents('php://input') ?: '';
 
 $logger->info('Incoming HTTP request', [
     'method'  => $requestMethod,
     'uri'     => $requestUri,
-    'body'    => $requestBody,
-    'headers' => function_exists('getallheaders') ? getallheaders() : [],
 ]);
 
 // 4. POST — вставка через Eloquent, редирект
@@ -118,7 +115,6 @@ $responseBody = ob_get_clean();
 // 7. Логируем исходящий ответ
 $logger->info('Outgoing HTTP response', [
     'status' => http_response_code(),
-    'body'   => $responseBody,
 ]);
 
 // 8. Отдаём клиенту
