@@ -56,6 +56,31 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  scheduler:
+    profiles: [scheduler]
+    build:
+      context: ./docker/php
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: ${DOCKERHUB_NAMESPACE}/devops-course-php:${IMAGE_TAG}
+    command: ["/usr/local/bin/cron-entrypoint"]
+    volumes:
+      - ./app:/var/www/html:ro
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_CONFIG_KEY: ${APP_CONFIG_KEY:-}
+      APP_CONFIG_REQUIRED: ${APP_CONFIG_REQUIRED:-1}
+      SESSION_TTL: ${SESSION_TTL:-1440}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   postgres:
     build:
       context: ./docker/postgres
