@@ -7,7 +7,7 @@ use Monolog\Level;
 use Monolog\LogRecord;
 
 describe('Monolog structured JSON formatter', function (): void {
-    it('keeps correlation and event fields flat for Graylog', function (): void {
+    it('keeps correlation and event fields flat for container log processing', function (): void {
         $record = new LogRecord(
             new DateTimeImmutable('2026-12-08T12:30:00+00:00'),
             'app',

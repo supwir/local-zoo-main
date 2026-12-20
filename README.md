@@ -1,91 +1,79 @@
 Кудрявцев Дмитрий Александрович
-# Учебное окружение: nginx + php-fpm + PostgreSQL
 
-Простой стек для практики Docker Compose: nginx как веб-сервер и
-реверс-прокси к php-fpm 8.5 (чистый PHP, без фреймворков), PostgreSQL 18
-как база данных. Все три образа собираются локально из Dockerfile в `docker/`.
+# Local Zoo — учебный Kanban-проект
 
-## Быстрый старт
+Веб-приложение управления задачами: доски, колонки, карточки. Исходный проект `local-zoo-main` расширен функциональностью архива с готовым API и SPA, **без замены Eloquent и Phinx**.
 
-```bash
-make init && make up && make composer
-```
+- Backend: PHP 8.5, PDO, Eloquent, Phinx, Monolog, Kahlan.
+- Frontend: Vite, React, TypeScript, React Router, Tailwind CSS, Steiger, oxlint, Prettier.
+- DevOps: Docker Compose, Nginx, PHP-FPM, PostgreSQL 18, отдельный cron-контейнер.
+- API: сессии PostgreSQL и CSRF; владельцы видят только свои доски/колонки/карточки.
+- Опционально: исходящие HTTPS webhooks с подписью HMAC; без настроек отключены.
 
-- `make init` создаёт `.env` из `.env.example` и подставляет в него UID/GID
-  текущего пользователя (нужно, чтобы файлы, которые пишет php-контейнер,
-  на хосте принадлежали вам, а не root).
-- `make up` собирает (если ещё не собраны) и поднимает контейнеры.
-- `make composer` ставит зависимости приложения в `app/vendor/`.
+## Запуск (Linux/macOS/Windows WSL2)
 
-После этого:
+На Windows установите Docker Desktop, включите WSL-интеграцию и выполняйте команды в WSL2. Храните рабочую копию в файловой системе WSL (например `~/projects/local-zoo-main`), чтобы корректно работали Unix-права. Нужны Git, Docker Compose, Make и OpenSSL. Node и PHP на хосте для Docker-запуска не требуются.
 
-- приложение — http://127.0.0.1:8080/
-- health-check — http://127.0.0.1:8080/health.php
-- PostgreSQL слушает `127.0.0.1:5432` — можно подключиться любым GUI-клиентом
-  (логин/пароль/база — из `.env`), либо `make psql` для консоли.
-
-Остальные команды — в `make help`.
-
-## Когда пересобирать, а когда достаточно F5 или restart
-
-- **Правки в `app/`** (PHP-код) — видны сразу, без пересборки и рестарта.
-  `./app` смонтирован в контейнеры как volume, а opcache в dev-конфиге
-  (`opcache.validate_timestamps = 1`, `opcache.revalidate_freq = 0`)
-  проверяет изменения файла на каждый запрос. Просто обновите страницу.
-- **Правки в конфигах** (`docker/nginx/conf.d/*.conf`, `php.ini`, `www.conf`,
-  `postgresql.conf`) — тоже volume, но применяются не мгновенно: нужен
-  `docker compose restart <сервис>`, потому что nginx/php-fpm/postgres
-  читают их только при старте.
-- **Правки в `Dockerfile` или `app/composer.json`** (новое системное
-  расширение PHP, системный пакет, PHP-зависимость) — нужен `make build`,
-  затем `make up` (и `make composer`, если менялся `composer.json`).
-
-## Ловушка: initdb выполняется только один раз
-
-`docker/postgres/initdb/*.sql` применяется исключительно при инициализации
-**пустого** тома `pgdata` — то есть один раз, при самом первом старте. Если
-окружение уже поднималось и вы правите `01-init.sql`, он не выполнится
-повторно сам по себе. Чтобы применить изменения — снести том и поднять
-заново:
+Из корня репозитория:
 
 ```bash
-make clean && make up
+make init
+make build
+make up
+make composer
+make config-encrypt
+make migrate
+make schedule
 ```
 
-Это удалит все данные в PostgreSQL.
+- SPA: http://127.0.0.1:8080
+- Проверка backend: http://127.0.0.1:8080/health.php
+- PostgreSQL: 127.0.0.1:5432 (учётные данные из локального .env).
+- `make ps`, `make logs`, `make cron-logs`, `make down`.
 
-## Linux / macOS / Windows (WSL2)
+`make init` создаёт .env и случайный APP_CONFIG_KEY (32 байта в base64). `make config-encrypt` создаёт `app/config/database.enc` (libsodium secretbox, 0600). Ключ и зашифрованный файл не попадают в Git. Все обращения Eloquent, PDO и Phinx к БД используют общую конфигурацию. При изменении DB-настроек или ключа пересоздайте контейнеры и запустите `make config-encrypt` снова. `APP_CONFIG_REQUIRED=1` запрещает открытый fallback в приложении; PostgreSQL и генератор конфига используют локальный .env, поэтому защищайте его и не публикуйте.
 
-`make init` подставляет в `.env` реальные UID/GID текущего пользователя, а
-Dockerfile php пересоздаёт `www-data` с этими же ID (`groupmod`/`usermod -o`,
-флаг `-o` — потому что нужный GID нередко уже занят какой-то системной группой
-в образе, например `dialout`). За счёт этого владелец файлов, которые
-php-fpm пишет в bind mount (`app/vendor` и т.п.), на хосте совпадает с вами,
-а не с root — проверено на Linux, macOS и Windows/WSL2.
+### Если проект уже запускался ранее
 
-- **Linux** — работает «из коробки»: bind mount напрямую транслирует UID/GID
-  между хостом и контейнером.
-- **macOS** (Docker Desktop) — тоже напрямую: virtiofs корректно пробрасывает
-  владельца файлов.
-- **Windows + WSL2** — запускайте `make`/`docker compose` из терминала
-  WSL2-дистрибутива (не из PowerShell/cmd) и держите проект **внутри
-  файловой системы WSL2** (например `~/projects/...`), а не на `/mnt/c/...`.
-  Диски Windows подключены в WSL2 через DrvFs, которая не хранит настоящие
-  Unix-права — владелец файлов там не будет соответствовать UID/GID из
-  `.env`, независимо от настроек Dockerfile. Также проверьте, что в Docker
-  Desktop включена WSL-интеграция для вашего дистрибутива (Settings →
-  Resources → WSL Integration).
-- **Переносы строк** — `.gitattributes` форсирует LF для всех файлов
-  репозитория, чтобы `git clone` на Windows с `core.autocrlf=true` не
-  проставил CRLF в Dockerfile/Makefile/конфигах (это бы сломало их разбор
-  внутри Linux-контейнеров).
+Сохраните имеющийся .env и PostgreSQL volume. Сделайте резервную копию БД до запуска новых миграций (например `docker compose exec -T postgres pg_dump -U app -d app > backup.sql`, заменив имя БД/пользователя при необходимости). Не используйте `make clean` для обновления: он **удаляет данные**. Новые миграции расширяют исходные таблицы, сохраняют PK, FK и прежние поля. Если в старой БД уже есть несовместимые записи (дубли email без учёта регистра или карточки с ошибочной связью board_id/column_id), миграция остановится — исправьте данные осознанно, не удаляйте БД.
+
+Если порт занят, измените NGINX_PORT/POSTGRES_PORT в .env. Для Vite dev при другом Nginx-порте установите VITE_API_PROXY_TARGET.
+
+## Проверки
+
+```bash
+make lint-php
+make test          # Kahlan + быстрые PHP smoke-тесты
+make test-db       # PostgreSQL CRUD, принадлежность, каскады, PostgreSQL-сессии
+python3 app/tests/http_smoke.py
+make frontend-install
+make frontend-check
+```
+
+HTTP smoke использует временные аккаунты вида smoke-...@example.test и удаляет созданную доску, но аккаунты остаются в БД. Запускайте его на локальной учебной базе. `TEST_BASE_URL` позволяет изменить localhost:8080. Unit-тесты используют SQLite in-memory и не требуют БД.
+
+Для разработки frontend с hot reload:
+
+```bash
+make frontend-install
+make frontend-dev
+```
+
+Открыть http://localhost:5173. Для внесения изменений в Docker-сборку SPA повторите `make build && make up`.
 
 ## Структура
 
-```
-app/            — код приложения (PSR-4 автозагрузка App\ → src/)
-docker/nginx/   — Dockerfile + конфиг nginx
-docker/php/     — Dockerfile + php.ini + пул php-fpm (www.conf)
-docker/postgres/— Dockerfile + postgresql.conf + init-скрипты
-compose.yaml    — оркестрация; значения по умолчанию — в .env.example
-```
+- `app/src/Model`: исходные ORM-модели Eloquent; `app/src/Models`: типизированные DTO ответа API.
+- `app/src/*Repository.php`: Eloquent CRUD, фильтрация по владельцу, транзакции.
+- `app/db/migrations`: исходная миграция + расширение структуры + сессии и cron.
+- `app/src/*Controller.php`: MVC и API.
+- `app/src/*Request.php`, `*Validator.php`: валидация.
+- `frontend`: SPA.
+- `docker`: инфраструктура.
+- `docs/schema.md`: схема БД; `docs/api.md`: описание API; `docs/requirements.md`: соответствие требованиям.
+
+## Внешняя интеграция
+
+Webhook выключен по умолчанию. При наличии доверенного внешнего обработчика задайте `APP_WEBHOOK_URL` (HTTPS) и случайный `APP_WEBHOOK_SECRET` (не менее 32 байт), затем пересоздайте PHP-контейнер. Подключайте только endpoint, которому разрешено передавать сведения о задачах. Интеграция best-effort, без гарантированной доставки и повторов. Внешний получатель не предоставлен.
+
+Проект предназначен для локального обучения; публичный production-деплой требует HTTPS, индивидуальных секретов PostgreSQL, ограничения попыток входа, резервного копирования и проверки безопасности.

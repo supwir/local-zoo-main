@@ -21,6 +21,12 @@ help:
 	@echo "make composer  — composer install внутри php-контейнера"
 	@echo "make sh        — shell в php-контейнере"
 	@echo "make psql      — консоль psql к postgres"
+	@echo "make config-encrypt — зашифровать DB-конфигурацию"
+	@echo "make migrate   — применить Phinx-миграции"
+	@echo "make schedule  — запустить cron-контейнер"
+	@echo "make test / make test-db / make lint-php — проверки"
+	@echo "make frontend-install / make frontend-check / make frontend-dev — React"
+
 
 # Создаёт .env из примера и подставляет реальные UID/GID текущего пользователя,
 # чтобы файлы, которые php-fpm пишет в bind mount (например app/vendor), на Linux-хосте
@@ -37,9 +43,10 @@ init:
 		rm -f .env.bak; \
 		echo ".env создан (UID=$$CURRENT_UID, GID=$$CURRENT_GID)"; \
 	fi
-	@umask 077; chmod 600 .env; if ! grep -Eq '^APP_CONFIG_KEY=.+$$' .env; then \
+	@set -e; umask 077; chmod 600 .env; if ! grep -Eq '^APP_CONFIG_KEY=.+$$' .env; then \
 		grep -v '^APP_CONFIG_KEY=' .env > .env.tmp; \
-		printf 'APP_CONFIG_KEY=%s\n' "$$(openssl rand -base64 32)" >> .env.tmp; \
+		KEY=$$(openssl rand -base64 32); \
+		printf 'APP_CONFIG_KEY=%s\n' "$$KEY" >> .env.tmp; \
 		mv .env.tmp .env; \
 	fi
 
@@ -50,21 +57,21 @@ up:
 	docker compose up -d
 
 down:
-	docker compose down
+	docker compose --profile scheduler down
 
 ps:
-	docker compose ps
+	docker compose --profile scheduler ps
 
 logs:
-	docker compose logs -f
+	docker compose --profile scheduler logs -f
 
 clean:
-	docker compose down -v
+	docker compose --profile scheduler down -v
 
 # Ставим зависимости от имени www-data — тогда vendor/ на хосте получит
 # владельца из UID/GID, заданных при `make init`, а не root
 composer:
-	docker compose exec -u www-data php composer install
+	docker compose exec -T -u www-data php composer install --no-interaction
 
 sh:
 	docker compose exec php sh

@@ -8,7 +8,7 @@ final class CreateSessionsAndCron extends AbstractMigration
     public function up(): void
     {
         $this->execute(<<<'SQL'
--- Mirrors initdb/03-app-features.sql and is safe for existing initialized volumes.
+-- App sessions and durable cron status are owned by this Phinx migration.
 CREATE TABLE IF NOT EXISTS app_sessions (
     session_id varchar(128) PRIMARY KEY,
     payload text NOT NULL,

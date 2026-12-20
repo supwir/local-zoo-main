@@ -17,12 +17,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsodium-dev \
         libicu-dev \
         libzip-dev \
+        libonig-dev \
         libcurl4-openssl-dev \
         libfcgi-bin \
         cron \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pdo_sqlite sodium curl \
-    && docker-php-ext-install -j"$(nproc)" intl \
-    && docker-php-ext-install -j"$(nproc)" zip \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql \
+    && for ext in pdo_sqlite sodium curl intl zip mbstring; do \
+        php -m | grep -iq "^$ext$" || docker-php-ext-install -j"$(nproc)" "$ext" || exit 1; \
+    done \
     && rm -rf /var/lib/apt/lists/*
 
 # Composer берём готовым бинарником из официального образа —

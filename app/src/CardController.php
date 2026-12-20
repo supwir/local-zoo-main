@@ -119,7 +119,7 @@ final class CardController extends ApiController
             $changes['due_at'] = $this->optionalDateTime($payload, 'due_at', $errors);
         }
         if (array_key_exists('column_id', $payload)) {
-            $columnId = $this->optionalInteger($payload, 'column_id', 1, PHP_INT_MAX, $errors);
+            $columnId = $this->optionalInteger($payload, 'column_id', 1, 2147483647, $errors);
             if ($columnId !== null) {
                 $changes['column_id'] = $columnId;
             }
