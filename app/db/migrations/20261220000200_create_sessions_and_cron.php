@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+use Phinx\Migration\AbstractMigration;
+
+final class CreateSessionsAndCron extends AbstractMigration
+{
+    public function up(): void
+    {
+        $this->execute(<<<'SQL'
+-- Mirrors initdb/03-app-features.sql and is safe for existing initialized volumes.
+CREATE TABLE IF NOT EXISTS app_sessions (
+    session_id varchar(128) PRIMARY KEY,
+    payload text NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS app_sessions_expires_at_idx ON app_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS app_cron_status (
+    job_name text PRIMARY KEY,
+    last_started_at timestamptz,
+    last_success_at timestamptz,
+    last_duration_seconds double precision NOT NULL DEFAULT 0,
+    consecutive_failures bigint NOT NULL DEFAULT 0,
+    runs_success_total bigint NOT NULL DEFAULT 0,
+    runs_failed_total bigint NOT NULL DEFAULT 0,
+    last_error text
+);
+INSERT INTO app_cron_status (job_name) VALUES ('cleanup_sessions') ON CONFLICT (job_name) DO NOTHING;
+SQL);
+    }
+
+    public function down(): void
+    {
+        $this->execute('DROP TABLE app_cron_status, app_sessions');
+    }
+}

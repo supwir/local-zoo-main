@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libicu-dev \
         libzip-dev \
         libfcgi-bin \
+        cron \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pdo_sqlite sodium \
     && docker-php-ext-install -j"$(nproc)" intl \
     && docker-php-ext-install -j"$(nproc)" zip \
@@ -37,3 +38,8 @@ RUN groupmod -o -g "${GID}" www-data \
 
 # Код не копируем — он приезжает bind mount'ом из ./app в compose.yaml
 WORKDIR /var/www/html
+
+
+COPY cron-entrypoint.sh /usr/local/bin/cron-entrypoint
+COPY cron.d/app-cron /etc/cron.d/app-cron
+RUN chmod 0755 /usr/local/bin/cron-entrypoint && chmod 0644 /etc/cron.d/app-cron

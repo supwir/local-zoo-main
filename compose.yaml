@@ -43,6 +43,7 @@ services:
       APP_CONFIG_KEY: ${APP_CONFIG_KEY:-}
       APP_CONFIG_REQUIRED: ${APP_CONFIG_REQUIRED:-1}
       APP_KEY: ${APP_KEY:-}
+      SESSION_TTL: ${SESSION_TTL:-1440}
     depends_on:
       postgres:
         condition: service_healthy

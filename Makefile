@@ -87,3 +87,11 @@ rollback:
 .PHONY: config-encrypt
 config-encrypt:
 	docker compose exec -T -u www-data php php bin/config.php encrypt-db
+
+.PHONY: schedule cron cron-logs
+schedule:
+	docker compose --profile scheduler up -d scheduler
+cron:
+	docker compose exec -T -u www-data php php bin/cron.php
+cron-logs:
+	docker compose --profile scheduler logs -f scheduler

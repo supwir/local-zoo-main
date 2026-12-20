@@ -10,3 +10,5 @@
 Миграция 20261220000100 добавляет описание доски, даты колонки, срок карточки, индексы и составной FK, исключающий карточку в колонке другой доски. Для API имена остаются id/name/position/description; репозитории отображают их на исходные board_id/title/ordinal_position/content/sort_index. Исходные поля color, is_public, is_archived сохраняются, но UI ими не управляет.
 
 Связи: users 1:N boards; boards 1:N board_columns; board_columns 1:N cards. Дополнительная связь cards.board_id -> boards сохраняется для совместимости.
+
+Миграция 20261220000200 добавляет app_sessions (session_id PK, payload, expires_at) и app_cron_status (job_name PK, отметки выполнения, ошибки и счётчики). Задача cleanup_sessions удаляет просроченные сессии раз в минуту; PostgreSQL advisory lock не даёт запускаться двум экземплярам одновременно.
